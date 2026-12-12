@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/employee-layout :: layout('Chấm công', 'attendance', ~{::section})}">
+<body>
+<section>
+    <div th:if="${employee == null}" class="alert alert-warning small">
+        Tài khoản của bạn chưa được liên kết với hồ sơ nhân viên. Vui lòng liên hệ bộ phận HR.
+    </div>
+
+    <!-- Đồng hồ thời gian thực & Check-in / Check-out -->
+    <div class="hrm-card mb-4 p-4">
+        <div class="row align-items-center g-4">
+            <div class="col-12 col-md-6 text-center text-md-start">
+                <div class="small text-secondary mb-1" id="liveDate">Đang tải ngày...</div>
+                <div class="fw-bold" id="liveClock" style="font-size: 2.35rem; letter-spacing: 0.04em; color: var(--hrm-text);">
+                    --:--:--
+                </div>
+                <div class="small text-secondary mt-2" th:if="${isOnLeaveToday}">
+                    <span class="badge badge-soft-slate me-1">Đang nghỉ phép hôm nay</span>
+                    <span th:text="${todayAttendance != null && todayAttendance.note != null ? todayAttendance.note : 'Bạn không cần chấm công hôm nay.'}"></span>
+                </div>
+                <div class="small text-secondary mt-2" th:if="${todayAttendance != null && !isOnLeaveToday}">
+                    Giờ vào hôm nay:
+                    <strong class="text-dark"
+                            th:text="${todayAttendance.checkIn != null ? #temporals.format(todayAttendance.checkIn, 'HH:mm:ss') : '--:--'}">--:--</strong>
+                    <span class="mx-2">&middot;</span>
+                    Giờ ra:
+                    <strong class="text-dark"
+                            th:text="${todayAttendance.checkOut != null ? #temporals.format(todayAttendance.checkOut, 'HH:mm:ss') : '--:--'}">--:--</strong>
+                </div>
+                <div class="small text-secondary mt-2" th:if="${todayAttendance == null}">
+                    Bạn chưa chấm công hôm nay. (Giờ vào chuẩn: trước 08:30)
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 d-flex flex-wrap gap-2 justify-content-center justify-content-md-end">
+                <form th:action="@{/employee/attendance/check-in}" method="post">
+                    <button type="submit"
+                            class="btn btn-slate px-4 py-2"
+                            th:disabled="${employee == null || isResigned || isOnLeaveToday || (todayAttendance != null && todayAttendance.checkIn != null)}">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Check-in (Vào ca)
+                    </button>
+                </form>
+
+                <form th:action="@{/employee/attendance/check-out}" method="post">
+                    <button type="submit"
+                            class="btn btn-outline-slate px-4 py-2"
+                            th:disabled="${employee == null || isResigned || isOnLeaveToday || todayAttendance == null || todayAttendance.checkIn == null || todayAttendance.checkOut != null}">
+                        <i class="bi bi-box-arrow-right me-1"></i>Check-out (Tan ca)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lịch sử chấm công theo tháng/năm -->
+    <div class="hrm-card">
+        <div class="hrm-card-header flex-wrap gap-2">
+            <div>
+                <h2 class="hrm-card-title" th:text="'Lịch sử chấm công tháng ' + ${currentMonth} + '/' + ${currentYear}">
+                    Lịch sử chấm công tháng này
+                </h2>
+                <span class="small text-secondary" th:text="${#lists.size(attendances)} + ' ngày ghi nhận'">0 ngày ghi nhận</span>
+            </div>
+            <form th:action="@{/employee/attendance}" method="get" class="d-flex flex-wrap align-items-center gap-2">
+                <select name="month" class="form-select form-select-sm" style="width: 112px;" aria-label="Chọn tháng">
+                    <option th:each="m : ${#numbers.sequence(1, 12)}"
+                            th:value="${m}"
+                            th:text="'Tháng ' + ${m}"
+                            th:selected="${m == currentMonth}"></option>
+                </select>
+                <select name="year" class="form-select form-select-sm" style="width: 90px;" aria-label="Chọn năm">
+                    <option th:each="y : ${#numbers.sequence(currentYear - 2, currentYear + 1)}"
+                            th:value="${y}"
+                            th:text="${y}"
+                            th:selected="${y == currentYear}"></option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-slate">
+                    <i class="bi bi-funnel me-1"></i>Xem
+                </button>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Ngày làm việc</th>
+                    <th>Giờ vào (Check-in)</th>
+                    <th>Giờ ra (Check-out)</th>
+                    <th>Trạng thái</th>
+                    <th>Ghi chú</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(attendances)}">
+                    <td colspan="5" class="text-center text-secondary py-4">Chưa có dữ liệu chấm công trong tháng này.</td>
+                </tr>
+                <tr th:each="att : ${attendances}">
+                    <td class="fw-medium" th:text="${att.workDate != null ? #temporals.format(att.workDate, 'dd/MM/yyyy') : '-'}">01/12/2026</td>
+                    <td th:text="${att.checkIn != null ? #temporals.format(att.checkIn, 'HH:mm:ss') : '-'}">08:15:00</td>
+                    <td th:text="${att.checkOut != null ? #temporals.format(att.checkOut, 'HH:mm:ss') : '-'}">17:30:00</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${att.status == 'DU_CONG' || att.status == 'X' || att.status == 'PRESENT'} ? 'badge-soft-success' : (${att.status == 'DI_MUON' || att.status == 'M' || att.status == 'LATE'} ? 'badge-soft-warning' : (${att.status == 'CO_PHEP' || att.status == 'NGHI_PHEP' || att.status == 'P' || att.status == 'LEAVE'} ? 'badge-soft-slate' : 'badge-soft-danger'))"
+                              th:text="${att.status == 'DU_CONG' || att.status == 'X' || att.status == 'PRESENT'} ? 'Đủ công (X)' : (${att.status == 'DI_MUON' || att.status == 'M' || att.status == 'LATE'} ? 'Đi muộn (M)' : (${att.status == 'CO_PHEP' || att.status == 'NGHI_PHEP' || att.status == 'P' || att.status == 'LEAVE'} ? 'Có phép (P)' : (${att.status == 'KHONG_PHEP' || att.status == 'NGHI_KHONG_PHEP' || att.status == 'VANG_MAT' || att.status == 'K' || att.status == 'ABSENT'} ? 'Không phép (K)' : att.status)))">
+                        </span>
+                    </td>
+                    <td class="text-secondary" th:text="${att.note ?: '-'}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const clockEl = document.getElementById('liveClock');
+            const dateEl = document.getElementById('liveDate');
+            const weekdays = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+
+            function updateClock() {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                const mo = String(now.getMonth() + 1).padStart(2, '0');
+                const yyyy = now.getFullYear();
+
+                if (clockEl) clockEl.textContent = hh + ':' + mm + ':' + ss;
+                if (dateEl) dateEl.textContent = weekdays[now.getDay()] + ', ngày ' + dd + '/' + mo + '/' + yyyy;
+            }
+
+            updateClock();
+            setInterval(updateClock, 1000);
+        })();
+    </script>
+</section>
+</body>
+</html>

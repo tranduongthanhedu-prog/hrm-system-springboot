@@ -1,0 +1,371 @@
+:root {
+    --hrm-bg: #f8fafc;
+    --hrm-surface: #ffffff;
+    --hrm-border: #e2e8f0;
+    --hrm-accent: #475569;
+    --hrm-accent-dark: #334155;
+    --hrm-accent-soft: #f1f5f9;
+    --hrm-text: #0f172a;
+    --hrm-muted: #64748b;
+    --hrm-sidebar-width: 248px;
+}
+
+body {
+    background-color: var(--hrm-bg);
+    color: var(--hrm-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.925rem;
+}
+
+/* Sidebar */
+.hrm-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.hrm-sidebar {
+    width: var(--hrm-sidebar-width);
+    background-color: var(--hrm-surface);
+    border-right: 1px solid var(--hrm-border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+}
+
+.hrm-brand {
+    height: 60px;
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    border-bottom: 1px solid var(--hrm-border);
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--hrm-text);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+}
+
+.hrm-brand-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background-color: var(--hrm-accent);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.hrm-nav {
+    padding: 0.85rem 0.75rem;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.hrm-nav-section {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--hrm-muted);
+    padding: 0.5rem 0.75rem 0.35rem;
+}
+
+.hrm-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.58rem 0.8rem;
+    margin-bottom: 2px;
+    border-radius: 6px;
+    color: #334155;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.hrm-nav-link i {
+    font-size: 1rem;
+    color: var(--hrm-muted);
+    width: 18px;
+    text-align: center;
+}
+
+.hrm-nav-link:hover {
+    background-color: var(--hrm-accent-soft);
+    color: var(--hrm-text);
+}
+
+.hrm-nav-link.active {
+    background-color: var(--hrm-accent);
+    color: #ffffff;
+}
+
+.hrm-nav-link.active i {
+    color: #ffffff;
+}
+
+/* Main area */
+.hrm-main {
+    flex: 1;
+    margin-left: var(--hrm-sidebar-width);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.hrm-topbar {
+    height: 60px;
+    background-color: var(--hrm-surface);
+    border-bottom: 1px solid var(--hrm-border);
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 90;
+}
+
+.hrm-page-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--hrm-text);
+    margin: 0;
+}
+
+.hrm-content {
+    padding: 1.5rem;
+    flex: 1;
+}
+
+/* Cards & Buttons */
+.hrm-card {
+    background-color: var(--hrm-surface);
+    border: 1px solid var(--hrm-border);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.hrm-card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--hrm-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: transparent;
+}
+
+.hrm-card-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--hrm-text);
+    margin: 0;
+}
+
+.hrm-stat-card {
+    background-color: var(--hrm-surface);
+    border: 1px solid var(--hrm-border);
+    border-radius: 8px;
+    padding: 1.15rem 1.25rem;
+}
+
+.hrm-stat-label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--hrm-muted);
+    margin-bottom: 0.35rem;
+}
+
+.hrm-stat-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--hrm-text);
+    line-height: 1.2;
+}
+
+.hrm-stat-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background-color: var(--hrm-accent-soft);
+    color: var(--hrm-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.btn-slate {
+    background-color: var(--hrm-accent);
+    border-color: var(--hrm-accent);
+    color: #ffffff;
+}
+
+.btn-slate:hover,
+.btn-slate:focus {
+    background-color: var(--hrm-accent-dark);
+    border-color: var(--hrm-accent-dark);
+    color: #ffffff;
+}
+
+.btn-outline-slate {
+    background-color: transparent;
+    border-color: var(--hrm-border);
+    color: var(--hrm-accent);
+}
+
+.btn-outline-slate:hover {
+    background-color: var(--hrm-accent-soft);
+    border-color: #cbd5e1;
+    color: var(--hrm-text);
+}
+
+/* Tables */
+.table-hrm {
+    margin-bottom: 0;
+}
+
+.table-hrm thead th {
+    background-color: var(--hrm-bg);
+    color: var(--hrm-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--hrm-border);
+    padding: 0.75rem 1rem;
+}
+
+.table-hrm tbody td {
+    padding: 0.8rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--hrm-border);
+    color: var(--hrm-text);
+}
+
+.table-hrm tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.badge-soft-slate {
+    background-color: #f1f5f9;
+    color: #334155;
+    font-weight: 500;
+}
+
+.badge-soft-warning {
+    background-color: #fef3c7;
+    color: #92400e;
+    font-weight: 500;
+}
+
+.badge-soft-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+    font-weight: 500;
+}
+
+.badge-soft-success {
+    background-color: #dcfce7;
+    color: #166534;
+    font-weight: 500;
+}
+
+/* Login page */
+.hrm-login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background-color: var(--hrm-bg);
+}
+
+.hrm-login-card {
+    width: 100%;
+    max-width: 390px;
+    background-color: var(--hrm-surface);
+    border: 1px solid var(--hrm-border);
+    border-radius: 10px;
+    padding: 2rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+@media (max-width: 991.98px) {
+    .hrm-sidebar {
+        display: none;
+    }
+    .hrm-main {
+        margin-left: 0;
+    }
+}
+
+/* Print payslip cleanly */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 16mm;
+    }
+
+    body {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+    }
+
+    .hrm-sidebar,
+    .hrm-topbar,
+    .offcanvas,
+    .modal-backdrop,
+    .alert,
+    #adminChangePasswordModal,
+    .hrm-content > section > *:not(#payslipModal):not(#empPayslipModal) {
+        display: none !important;
+    }
+
+    .hrm-wrapper,
+    .hrm-main,
+    .hrm-content {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: auto !important;
+    }
+
+    #payslipModal.show,
+    #empPayslipModal.show {
+        position: static !important;
+        display: block !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+
+    #payslipModal.show .modal-dialog,
+    #empPayslipModal.show .modal-dialog {
+        max-width: 620px !important;
+        margin: 0 auto !important;
+        transform: none !important;
+    }
+
+    #payslipModal.show .modal-content,
+    #empPayslipModal.show .modal-content {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+    }
+
+    #payslipModal.show .modal-header,
+    #empPayslipModal.show .modal-header,
+    #payslipModal.show .modal-footer,
+    #empPayslipModal.show .modal-footer {
+        display: none !important;
+    }
+}

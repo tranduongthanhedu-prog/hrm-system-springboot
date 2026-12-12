@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout('Hồ sơ nhân viên', 'employees', ~{::section})}">
+<body>
+<section>
+    <!-- Bộ lọc & tìm kiếm -->
+    <div class="hrm-card mb-3 p-3">
+        <form th:action="@{/admin/employees}" method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label for="keyword" class="form-label small text-secondary mb-1">Tìm kiếm</label>
+                <input type="text"
+                       id="keyword"
+                       name="keyword"
+                       class="form-control form-control-sm"
+                       th:value="${keyword}"
+                       placeholder="Mã NV, họ tên, email, SĐT...">
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <label for="departmentId" class="form-label small text-secondary mb-1">Phòng ban</label>
+                <select id="departmentId" name="departmentId" class="form-select form-select-sm">
+                    <option value="">Tất cả phòng ban</option>
+                    <option th:each="dept : ${departments}"
+                            th:value="${dept.id}"
+                            th:text="${dept.name}"
+                            th:selected="${departmentId != null && departmentId == dept.id}"></option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-md-2">
+                <label for="status" class="form-label small text-secondary mb-1">Trạng thái</label>
+                <select id="status" name="status" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="DANG_LAM_VIEC" th:selected="${status == 'DANG_LAM_VIEC'}">Đang làm việc</option>
+                    <option value="THU_VIEC" th:selected="${status == 'THU_VIEC'}">Thử việc</option>
+                    <option value="DA_NGHI_VIEC" th:selected="${status == 'DA_NGHI_VIEC'}">Đã nghỉ việc</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2 justify-content-md-end">
+                <button type="submit" class="btn btn-sm btn-slate">
+                    <i class="bi bi-search me-1"></i>Lọc
+                </button>
+                <a th:href="@{/admin/employees}" class="btn btn-sm btn-outline-slate">Đặt lại</a>
+                <button type="button" class="btn btn-sm btn-slate" onclick="openEmpModal()">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm mới
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng danh sách nhân viên -->
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Danh sách nhân viên</h2>
+            <span class="small text-secondary" th:text="${#lists.size(employees)} + ' nhân viên'">0 nhân viên</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Mã NV</th>
+                    <th>Họ tên &amp; Liên hệ</th>
+                    <th>Phòng ban</th>
+                    <th>Chức vụ</th>
+                    <th>Ngày vào làm</th>
+                    <th>Phép năm</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(employees)}">
+                    <td colspan="8" class="text-center text-secondary py-4">Không tìm thấy nhân viên phù hợp.</td>
+                </tr>
+                <tr th:each="emp : ${employees}">
+                    <td class="fw-medium" th:text="${emp.employeeCode}">NV001</td>
+                    <td>
+                        <div class="fw-medium" th:text="${emp.fullName}">Nguyễn Văn A</div>
+                        <div class="small text-secondary">
+                            <span th:text="${emp.email ?: ''}"></span>
+                            <span th:if="${emp.email != null && emp.phone != null}"> &middot; </span>
+                            <span th:text="${emp.phone ?: ''}"></span>
+                        </div>
+                    </td>
+                    <td th:text="${emp.department != null ? emp.department.name : '-'}">-</td>
+                    <td th:text="${emp.position != null ? emp.position.name : '-'}">-</td>
+                    <td th:text="${emp.hireDate != null ? #temporals.format(emp.hireDate, 'dd/MM/yyyy') : '-'}">-</td>
+                    <td th:text="${emp.annualLeaveBalance != null ? emp.annualLeaveBalance + ' ngày' : '0 ngày'}">12 ngày</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${emp.status == 'DANG_LAM_VIEC'} ? 'badge-soft-success' : (${emp.status == 'THU_VIEC'} ? 'badge-soft-warning' : 'badge-soft-danger')"
+                              th:text="${emp.status == 'DANG_LAM_VIEC'} ? 'Đang làm việc' : (${emp.status == 'THU_VIEC'} ? 'Thử việc' : (${emp.status == 'DA_NGHI_VIEC'} ? 'Đã nghỉ việc' : emp.status))">
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-slate me-1"
+                                title="Sửa hồ sơ"
+                                th:attr="data-id=${emp.id},
+                                         data-code=${emp.employeeCode},
+                                         data-fullname=${emp.fullName},
+                                         data-dob=${emp.dob != null ? #temporals.format(emp.dob, 'yyyy-MM-dd') : ''},
+                                         data-gender=${emp.gender},
+                                         data-cccd=${emp.cccd},
+                                         data-phone=${emp.phone},
+                                         data-email=${emp.email},
+                                         data-address=${emp.address},
+                                         data-bankname=${emp.bankName},
+                                         data-bankaccount=${emp.bankAccount},
+                                         data-hiredate=${emp.hireDate != null ? #temporals.format(emp.hireDate, 'yyyy-MM-dd') : ''},
+                                         data-status=${emp.status},
+                                         data-leave=${emp.annualLeaveBalance},
+                                         data-deptid=${emp.department != null ? emp.department.id : ''},
+                                         data-posid=${emp.position != null ? emp.position.id : ''}"
+                                onclick="openEmpModal(this)">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <form th:if="${emp.status != 'DA_NGHI_VIEC'}"
+                              th:action="@{/admin/employees/resign/{id}(id=${emp.id})}"
+                              method="post"
+                              class="d-inline"
+                              onsubmit="return confirm('Xác nhận cho nhân viên này nghỉ việc?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Cho nghỉ việc">
+                                <i class="bi bi-person-x"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Thêm / Sửa nhân viên -->
+    <div class="modal fade" id="employeeModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <form th:action="@{/admin/employees/save}" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold" id="empModalTitle">Thêm nhân viên mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="empId" name="id">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="empCode" class="form-label small fw-medium">Mã nhân viên <span class="text-danger">*</span></label>
+                            <input type="text" id="empCode" name="employeeCode" class="form-control form-control-sm" placeholder="VD: NV001" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="empFullName" class="form-label small fw-medium">Họ và tên <span class="text-danger">*</span></label>
+                            <input type="text" id="empFullName" name="fullName" class="form-control form-control-sm" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="empDob" class="form-label small fw-medium">Ngày sinh</label>
+                            <input type="date" id="empDob" name="dob" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="empGender" class="form-label small fw-medium">Giới tính</label>
+                            <select id="empGender" name="gender" class="form-select form-select-sm">
+                                <option value="">-- Chọn --</option>
+                                <option value="NAM">Nam</option>
+                                <option value="NU">Nữ</option>
+                                <option value="KHAC">Khác</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="empCccd" class="form-label small fw-medium">Số CCCD</label>
+                            <input type="text" id="empCccd" name="cccd" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empPhone" class="form-label small fw-medium">Số điện thoại</label>
+                            <input type="text" id="empPhone" name="phone" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="empEmail" class="form-label small fw-medium">Email</label>
+                            <input type="email" id="empEmail" name="email" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="empAddress" class="form-label small fw-medium">Địa chỉ</label>
+                            <input type="text" id="empAddress" name="address" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empDept" class="form-label small fw-medium">Phòng ban</label>
+                            <select id="empDept" name="departmentId" class="form-select form-select-sm">
+                                <option value="">-- Chọn phòng ban --</option>
+                                <option th:each="dept : ${departments}" th:value="${dept.id}" th:text="${dept.name}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="empPos" class="form-label small fw-medium">Chức vụ</label>
+                            <select id="empPos" name="positionId" class="form-select form-select-sm">
+                                <option value="">-- Chọn chức vụ --</option>
+                                <option th:each="pos : ${positions}" th:value="${pos.id}" th:text="${pos.name}"></option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="empHireDate" class="form-label small fw-medium">Ngày vào làm</label>
+                            <input type="date" id="empHireDate" name="hireDate" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="empStatus" class="form-label small fw-medium">Trạng thái</label>
+                            <select id="empStatus" name="status" class="form-select form-select-sm">
+                                <option value="DANG_LAM_VIEC">Đang làm việc</option>
+                                <option value="THU_VIEC">Thử việc</option>
+                                <option value="DA_NGHI_VIEC">Đã nghỉ việc</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="empLeave" class="form-label small fw-medium">Số ngày phép năm</label>
+                            <input type="number" id="empLeave" name="annualLeaveBalance" class="form-control form-control-sm" min="0" value="12">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empBankName" class="form-label small fw-medium">Ngân hàng</label>
+                            <input type="text" id="empBankName" name="bankName" class="form-control form-control-sm" placeholder="VD: Vietcombank">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="empBankAccount" class="form-label small fw-medium">Số tài khoản</label>
+                            <input type="text" id="empBankAccount" name="bankAccount" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Lưu hồ sơ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function getLocalTodayIso() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+
+        function openEmpModal(btn) {
+            const modalEl = document.getElementById('employeeModal');
+            if (btn) {
+                document.getElementById('empModalTitle').textContent = 'Cập nhật hồ sơ nhân viên';
+                document.getElementById('empId').value = btn.getAttribute('data-id') || '';
+                document.getElementById('empCode').value = btn.getAttribute('data-code') || '';
+                document.getElementById('empFullName').value = btn.getAttribute('data-fullname') || '';
+                document.getElementById('empDob').value = btn.getAttribute('data-dob') || '';
+                document.getElementById('empGender').value = btn.getAttribute('data-gender') || '';
+                document.getElementById('empCccd').value = btn.getAttribute('data-cccd') || '';
+                document.getElementById('empPhone').value = btn.getAttribute('data-phone') || '';
+                document.getElementById('empEmail').value = btn.getAttribute('data-email') || '';
+                document.getElementById('empAddress').value = btn.getAttribute('data-address') || '';
+                document.getElementById('empBankName').value = btn.getAttribute('data-bankname') || '';
+                document.getElementById('empBankAccount').value = btn.getAttribute('data-bankaccount') || '';
+                document.getElementById('empHireDate').value = btn.getAttribute('data-hiredate') || '';
+                document.getElementById('empStatus').value = btn.getAttribute('data-status') || 'DANG_LAM_VIEC';
+                document.getElementById('empLeave').value = btn.getAttribute('data-leave') || '12';
+                document.getElementById('empDept').value = btn.getAttribute('data-deptid') || '';
+                document.getElementById('empPos').value = btn.getAttribute('data-posid') || '';
+            } else {
+                document.getElementById('empModalTitle').textContent = 'Thêm nhân viên mới';
+                document.getElementById('empId').value = '';
+                document.getElementById('empCode').value = '';
+                document.getElementById('empFullName').value = '';
+                document.getElementById('empDob').value = '';
+                document.getElementById('empGender').value = '';
+                document.getElementById('empCccd').value = '';
+                document.getElementById('empPhone').value = '';
+                document.getElementById('empEmail').value = '';
+                document.getElementById('empAddress').value = '';
+                document.getElementById('empBankName').value = '';
+                document.getElementById('empBankAccount').value = '';
+                document.getElementById('empHireDate').value = getLocalTodayIso();
+                document.getElementById('empStatus').value = 'DANG_LAM_VIEC';
+                document.getElementById('empLeave').value = '12';
+                document.getElementById('empDept').value = '';
+                document.getElementById('empPos').value = '';
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    </script>
+</section>
+</body>
+</html>

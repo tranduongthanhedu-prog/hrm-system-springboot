@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/employee-layout :: layout('Phiếu lương của tôi', 'payrolls', ~{::section})}">
+<body>
+<section>
+    <div th:if="${employee == null}" class="alert alert-warning small">
+        Tài khoản của bạn chưa được liên kết với hồ sơ nhân viên. Vui lòng liên hệ bộ phận HR.
+    </div>
+
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Lịch sử bảng lương đã chốt</h2>
+            <span class="small text-secondary" th:text="${#lists.size(payrolls)} + ' kỳ lương'">0 kỳ lương</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Kỳ lương</th>
+                    <th>Ngày công</th>
+                    <th>Lương cơ bản</th>
+                    <th>Phụ cấp</th>
+                    <th>Khấu trừ BHXH</th>
+                    <th>Thực lĩnh</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(payrolls)}">
+                    <td colspan="8" class="text-center text-secondary py-4">
+                        Chưa có phiếu lương nào đã chốt.
+                    </td>
+                </tr>
+                <tr th:each="p : ${payrolls}">
+                    <td class="fw-medium" th:text="'Tháng ' + ${p.month} + '/' + ${p.year}">Tháng 12/2026</td>
+                    <td th:text="${(p.actualDays != null ? #numbers.formatDecimal(p.actualDays, 1, 1) : '0.0') + ' / ' + (p.standardDays ?: 26)}">26.0 / 26</td>
+                    <td th:text="${p.baseSalary != null ? #numbers.formatDecimal(p.baseSalary, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">15,000,000 đ</td>
+                    <td th:text="${p.allowance != null ? #numbers.formatDecimal(p.allowance, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">1,000,000 đ</td>
+                    <td th:classappend="${p.deduction != null && p.deduction.signum() > 0} ? 'text-danger' : 'text-secondary'"
+                        th:text="${p.deduction != null && p.deduction.signum() > 0 ? '-' + #numbers.formatDecimal(p.deduction, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">-1,575,000 đ</td>
+                    <td class="fw-semibold" th:text="${p.netSalary != null ? #numbers.formatDecimal(p.netSalary, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">14,425,000 đ</td>
+                    <td>
+                        <span class="badge badge-soft-success"
+                              th:text="${p.status == 'DA_TRA'} ? 'Đã chi trả' : 'Đã chốt'">Đã chốt</span>
+                    </td>
+                    <td class="text-end">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-slate"
+                                th:attr="data-period=${'Tháng ' + p.month + '/' + p.year},
+                                         data-empname=${employee != null ? employee.fullName : '-'},
+                                         data-empcode=${employee != null ? employee.employeeCode : '-'},
+                                         data-dept=${employee != null && employee.department != null ? employee.department.name : '-'},
+                                         data-pos=${employee != null && employee.position != null ? employee.position.name : '-'},
+                                         data-bank=${employee != null && employee.bankName != null ? employee.bankName : '-'},
+                                         data-account=${employee != null && employee.bankAccount != null ? employee.bankAccount : '-'},
+                                         data-standard=${p.standardDays ?: 26},
+                                         data-actual=${p.actualDays != null ? #numbers.formatDecimal(p.actualDays, 1, 1) : '0.0'},
+                                         data-base=${p.baseSalary != null ? #numbers.formatDecimal(p.baseSalary, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'},
+                                         data-prorated=${proratedSalaryMap[p.id] != null ? #numbers.formatDecimal(proratedSalaryMap[p.id], 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'},
+                                         data-allowance=${p.allowance != null ? #numbers.formatDecimal(p.allowance, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'},
+                                         data-deduction=${p.deduction != null && p.deduction.signum() > 0 ? '-' + #numbers.formatDecimal(p.deduction, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'},
+                                         data-has-deduction=${p.deduction != null && p.deduction.signum() > 0},
+                                         data-net=${p.netSalary != null ? #numbers.formatDecimal(p.netSalary, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'},
+                                         data-status=${p.status == 'DA_TRA' ? 'Đã chi trả' : 'Đã chốt'}"
+                                onclick="openEmpPayslip(this)">
+                            <i class="bi bi-eye me-1"></i>Xem chi tiết
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Chi tiết Phiếu lương -->
+    <div class="modal fade" id="empPayslipModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Chi tiết phiếu lương</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center pb-3 mb-3 border-bottom">
+                        <div class="fw-semibold fs-6">PHIẾU LƯƠNG CÁ NHÂN</div>
+                        <div class="small text-secondary" id="epsPeriod">-</div>
+                    </div>
+
+                    <div class="row g-2 small mb-3">
+                        <div class="col-6">
+                            <span class="text-secondary">Họ tên:</span>
+                            <div class="fw-medium" id="epsEmpName">-</div>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-secondary">Mã nhân viên:</span>
+                            <div class="fw-medium" id="epsEmpCode">-</div>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-secondary">Phòng ban:</span>
+                            <div id="epsDept">-</div>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-secondary">Chức vụ:</span>
+                            <div id="epsPos">-</div>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-secondary">Ngân hàng:</span>
+                            <div id="epsBank">-</div>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-secondary">Số tài khoản:</span>
+                            <div id="epsAccount">-</div>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm mb-0 small">
+                        <tbody>
+                        <tr>
+                            <td class="text-secondary">Ngày công thực tế / chuẩn</td>
+                            <td class="text-end fw-medium"><span id="epsActual">0</span> / <span id="epsStandard">26</span> ngày</td>
+                        </tr>
+                        <tr>
+                            <td class="text-secondary">Lương cơ bản hợp đồng</td>
+                            <td class="text-end" id="epsBase">0 đ</td>
+                        </tr>
+                        <tr>
+                            <td class="text-secondary">Lương theo ngày công thực tế</td>
+                            <td class="text-end fw-medium" id="epsProrated">0 đ</td>
+                        </tr>
+                        <tr>
+                            <td class="text-secondary">Phụ cấp chức vụ</td>
+                            <td class="text-end" id="epsAllowance">0 đ</td>
+                        </tr>
+                        <tr>
+                            <td class="text-secondary">Khấu trừ BHXH (10.5%)</td>
+                            <td class="text-end" id="epsDeductionCell"><span id="epsDeduction">0 đ</span></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td class="fw-semibold py-2">THỰC LĨNH (NET SALARY)</td>
+                            <td class="text-end fw-bold py-2 fs-6" id="epsNet">0 đ</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <span class="small text-secondary">Trạng thái: <strong id="epsStatus">-</strong></span>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-slate" onclick="window.print()">
+                            <i class="bi bi-printer me-1"></i>In phiếu
+                        </button>
+                        <button type="button" class="btn btn-sm btn-slate" data-bs-dismiss="modal">Đóng</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openEmpPayslip(btn) {
+            document.getElementById('epsPeriod').textContent = btn.getAttribute('data-period') || '-';
+            document.getElementById('epsEmpName').textContent = btn.getAttribute('data-empname') || '-';
+            document.getElementById('epsEmpCode').textContent = btn.getAttribute('data-empcode') || '-';
+            document.getElementById('epsDept').textContent = btn.getAttribute('data-dept') || '-';
+            document.getElementById('epsPos').textContent = btn.getAttribute('data-pos') || '-';
+            document.getElementById('epsBank').textContent = btn.getAttribute('data-bank') || '-';
+            document.getElementById('epsAccount').textContent = btn.getAttribute('data-account') || '-';
+            document.getElementById('epsStandard').textContent = btn.getAttribute('data-standard') || '26';
+            document.getElementById('epsActual').textContent = btn.getAttribute('data-actual') || '0';
+            document.getElementById('epsBase').textContent = btn.getAttribute('data-base') || '0 đ';
+            document.getElementById('epsProrated').textContent = btn.getAttribute('data-prorated') || '0 đ';
+            document.getElementById('epsAllowance').textContent = btn.getAttribute('data-allowance') || '0 đ';
+            document.getElementById('epsDeduction').textContent = btn.getAttribute('data-deduction') || '0 đ';
+            const dedCell = document.getElementById('epsDeductionCell');
+            if (dedCell) {
+                const hasDed = btn.getAttribute('data-has-deduction') === 'true';
+                dedCell.className = 'text-end ' + (hasDed ? 'text-danger' : 'text-secondary');
+            }
+            document.getElementById('epsNet').textContent = btn.getAttribute('data-net') || '0 đ';
+            document.getElementById('epsStatus').textContent = btn.getAttribute('data-status') || '-';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('empPayslipModal')).show();
+        }
+    </script>
+</section>
+</body>
+</html>

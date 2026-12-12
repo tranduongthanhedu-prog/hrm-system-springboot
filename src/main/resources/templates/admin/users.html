@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout('Tài khoản', 'users', ~{::section})}">
+<body>
+<section>
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <div>
+                <h2 class="hrm-card-title">Quản lý tài khoản người dùng</h2>
+            </div>
+            <button type="button" class="btn btn-sm btn-slate" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                <i class="bi bi-person-plus me-1"></i>Cấp tài khoản mới
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Tên đăng nhập</th>
+                    <th>Nhân viên liên kết</th>
+                    <th style="width: 220px;">Phân quyền</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(users)}">
+                    <td colspan="5" class="text-center text-secondary py-4">Chưa có tài khoản nào.</td>
+                </tr>
+                <tr th:each="u : ${users}">
+                    <td class="fw-medium" th:text="${u.username}">admin</td>
+                    <td>
+                        <div th:if="${u.employee != null}">
+                            <div class="fw-medium" th:text="${u.employee.fullName}">Nguyễn Văn A</div>
+                            <div class="small text-secondary">
+                                <span th:text="${u.employee.employeeCode}">NV001</span>
+                                <span th:if="${u.employee.department != null}" th:text="' · ' + ${u.employee.department.name}"></span>
+                            </div>
+                        </div>
+                        <span th:if="${u.employee == null}" class="text-secondary small">Tài khoản hệ thống</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/admin/users/update-role/{id}(id=${u.id})}" method="post" class="d-flex gap-1">
+                            <select name="role" class="form-select form-select-sm">
+                                <option value="ADMIN" th:selected="${u.role == 'ADMIN'}">ADMIN</option>
+                                <option value="HR" th:selected="${u.role == 'HR'}">HR</option>
+                                <option value="EMPLOYEE" th:selected="${u.role == 'EMPLOYEE'}">EMPLOYEE</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-slate" title="Lưu quyền">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                        </form>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${u.status == 'ACTIVE'} ? 'badge-soft-success' : 'badge-soft-danger'"
+                              th:text="${u.status == 'ACTIVE'} ? 'Hoạt động' : 'Đã khóa'">
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-slate me-1"
+                                th:attr="data-id=${u.id},data-username=${u.username}"
+                                onclick="openResetPasswordModal(this)">
+                            <i class="bi bi-key me-1"></i>Đặt lại MK
+                        </button>
+                        <form th:action="@{/admin/users/toggle-status/{id}(id=${u.id})}"
+                              method="post"
+                              class="d-inline"
+                              onsubmit="return confirm('Xác nhận thay đổi trạng thái tài khoản này?');">
+                            <button type="submit"
+                                    class="btn btn-sm"
+                                    th:classappend="${u.status == 'ACTIVE'} ? 'btn-outline-danger' : 'btn-outline-success'">
+                                <i class="bi" th:classappend="${u.status == 'ACTIVE'} ? 'bi-lock' : 'bi-unlock'"></i>
+                                <span class="ms-1" th:text="${u.status == 'ACTIVE'} ? 'Khóa' : 'Mở khóa'">Khóa</span>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Cấp tài khoản mới -->
+    <div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form th:action="@{/admin/users/create}" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Cấp tài khoản mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="newUsername" class="form-label small fw-medium">Tên đăng nhập <span class="text-danger">*</span></label>
+                        <input type="text" id="newUsername" name="username" class="form-control form-control-sm" placeholder="VD: nv001" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label small fw-medium">Mật khẩu ban đầu <span class="text-danger">*</span></label>
+                        <input type="password" id="newPassword" name="password" class="form-control form-control-sm" value="123456" minlength="6" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newRole" class="form-label small fw-medium">Vai trò <span class="text-danger">*</span></label>
+                        <select id="newRole" name="role" class="form-select form-select-sm" required>
+                            <option value="EMPLOYEE" selected>EMPLOYEE (Nhân viên)</option>
+                            <option value="HR">HR (Nhân sự)</option>
+                            <option value="ADMIN">ADMIN (Quản trị viên)</option>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label for="newEmpId" class="form-label small fw-medium">Gắn với nhân viên</label>
+                        <select id="newEmpId" name="employeeId" class="form-select form-select-sm">
+                            <option value="">-- Không gắn nhân viên --</option>
+                            <option th:each="emp : ${availableEmployees}"
+                                    th:value="${emp.id}"
+                                    th:text="${emp.employeeCode + ' - ' + emp.fullName}"></option>
+                        </select>
+                        <div class="form-text small">Chỉ hiển thị các nhân viên chưa có tài khoản.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Tạo tài khoản</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Reset mật khẩu -->
+    <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="resetPasswordForm" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Đặt lại mật khẩu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-secondary mb-3">
+                        Tài khoản: <strong id="resetUsernameLabel" class="text-dark">-</strong>
+                    </p>
+                    <div class="mb-0">
+                        <label for="resetNewPassword" class="form-label small fw-medium">Mật khẩu mới <span class="text-danger">*</span></label>
+                        <input type="text" id="resetNewPassword" name="newPassword" class="form-control form-control-sm" value="123456" minlength="6" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Cập nhật mật khẩu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const resetPassBaseUrl = /*[[@{/admin/users/reset-password/}]]*/ '/admin/users/reset-password/';
+
+        function openResetPasswordModal(btn) {
+            const id = btn.getAttribute('data-id');
+            document.getElementById('resetPasswordForm').action = resetPassBaseUrl + id;
+            document.getElementById('resetUsernameLabel').textContent = btn.getAttribute('data-username') || '-';
+            document.getElementById('resetNewPassword').value = '123456';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('resetPasswordModal')).show();
+        }
+    </script>
+</section>
+</body>
+</html>

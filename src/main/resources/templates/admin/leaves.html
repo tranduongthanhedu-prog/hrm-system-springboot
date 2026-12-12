@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout('Nghỉ phép', 'leaves', ~{::section})}">
+<body>
+<section>
+    <!-- Bộ lọc trạng thái -->
+    <div class="hrm-card mb-3 p-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/admin/leaves}"
+                   class="btn btn-sm"
+                   th:classappend="${status == ''} ? 'btn-slate' : 'btn-outline-slate'">
+                    Tất cả
+                </a>
+                <a th:href="@{/admin/leaves(status='CHO_DUYET')}"
+                   class="btn btn-sm"
+                   th:classappend="${status == 'CHO_DUYET'} ? 'btn-slate' : 'btn-outline-slate'">
+                    Chờ duyệt
+                </a>
+                <a th:href="@{/admin/leaves(status='DA_DUYET')}"
+                   class="btn btn-sm"
+                   th:classappend="${status == 'DA_DUYET'} ? 'btn-slate' : 'btn-outline-slate'">
+                    Đã duyệt
+                </a>
+                <a th:href="@{/admin/leaves(status='TU_CHOI')}"
+                   class="btn btn-sm"
+                   th:classappend="${status == 'TU_CHOI'} ? 'btn-slate' : 'btn-outline-slate'">
+                    Từ chối
+                </a>
+                <a th:href="@{/admin/leaves(status='DA_HUY')}"
+                   class="btn btn-sm"
+                   th:classappend="${status == 'DA_HUY'} ? 'btn-slate' : 'btn-outline-slate'">
+                    Đã hủy
+                </a>
+            </div>
+            <span class="small text-secondary" th:text="${#lists.size(leaves)} + ' đơn nghỉ phép'">0 đơn nghỉ phép</span>
+        </div>
+    </div>
+
+    <!-- Bảng danh sách đơn xin nghỉ -->
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Danh sách đơn xin nghỉ phép</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Loại nghỉ</th>
+                    <th>Thời gian nghỉ</th>
+                    <th>Số ngày</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(leaves)}">
+                    <td colspan="7" class="text-center text-secondary py-4">Không có đơn xin nghỉ nào.</td>
+                </tr>
+                <tr th:each="lr : ${leaves}">
+                    <td>
+                        <div class="fw-medium" th:text="${lr.employee != null ? lr.employee.fullName : '-'}">Nguyễn Văn A</div>
+                        <div class="small text-secondary">
+                            <span th:text="${lr.employee != null ? lr.employee.employeeCode : ''}">NV001</span>
+                            <span th:if="${lr.employee != null && lr.employee.department != null}"
+                                  th:text="' · ' + ${lr.employee.department.name}"></span>
+                        </div>
+                        <div class="small text-secondary" th:if="${lr.employee != null}">
+                            Phép năm còn: <strong th:text="${lr.employee.annualLeaveBalance ?: 0}">12</strong> ngày
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge badge-soft-slate"
+                              th:text="${lr.leaveType == 'PHEP_NAM'} ? 'Phép năm' : (${lr.leaveType == 'NGHI_OM'} ? 'Nghỉ ốm' : (${lr.leaveType == 'KHONG_LUONG'} ? 'Nghỉ không lương' : lr.leaveType))">
+                            Phép năm
+                        </span>
+                    </td>
+                    <td class="text-nowrap">
+                        <span th:text="${lr.startDate != null ? #temporals.format(lr.startDate, 'dd/MM/yyyy') : '-'}">01/01/2026</span>
+                        <span class="text-secondary"> &rarr; </span>
+                        <span th:text="${lr.endDate != null ? #temporals.format(lr.endDate, 'dd/MM/yyyy') : '-'}">02/01/2026</span>
+                    </td>
+                    <td class="fw-medium" th:text="${lr.totalDays} + ' ngày'">2 ngày</td>
+                    <td style="max-width: 240px;">
+                        <div th:text="${lr.reason ?: '-'}">Việc cá nhân</div>
+                        <div th:if="${lr.rejectReason != null && !lr.rejectReason.isEmpty()}"
+                             class="small text-danger mt-1">
+                            Lý do từ chối: <span th:text="${lr.rejectReason}"></span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${lr.status == 'DA_DUYET' || lr.status == 'APPROVED'} ? 'badge-soft-success' : (${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'} ? 'badge-soft-warning' : (${lr.status == 'DA_HUY' || lr.status == 'CANCELLED'} ? 'badge-soft-slate' : 'badge-soft-danger'))"
+                              th:text="${lr.status == 'DA_DUYET' || lr.status == 'APPROVED'} ? 'Đã duyệt' : (${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'} ? 'Chờ duyệt' : (${lr.status == 'TU_CHOI' || lr.status == 'REJECTED'} ? 'Từ chối' : (${lr.status == 'DA_HUY' || lr.status == 'CANCELLED'} ? 'Đã hủy' : lr.status)))">
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <th:block th:if="${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'}">
+                            <form th:action="@{/admin/leaves/approve/{id}(id=${lr.id})}"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Xác nhận duyệt đơn xin nghỉ này?');">
+                                <input type="hidden" name="filterStatus" th:value="${status}">
+                                <button type="submit" class="btn btn-sm btn-slate me-1">
+                                    <i class="bi bi-check-lg me-1"></i>Duyệt
+                                </button>
+                            </form>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    th:attr="data-id=${lr.id},data-empname=${lr.employee != null ? lr.employee.fullName : ''}"
+                                    onclick="openRejectModal(this)">
+                                <i class="bi bi-x-lg me-1"></i>Từ chối
+                            </button>
+                        </th:block>
+                        <span th:unless="${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'}"
+                              class="small text-secondary">Đã xử lý</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Từ chối đơn -->
+    <div class="modal fade" id="rejectLeaveModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="rejectLeaveForm" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Từ chối đơn xin nghỉ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="filterStatus" th:value="${status}">
+                    <p class="small text-secondary mb-3">
+                        Nhân viên: <strong id="rejectEmpLabel" class="text-dark">-</strong>
+                    </p>
+                    <div class="mb-0">
+                        <label for="rejectReasonInput" class="form-label small fw-medium">Lý do từ chối <span class="text-danger">*</span></label>
+                        <textarea id="rejectReasonInput"
+                                  name="rejectReason"
+                                  class="form-control form-control-sm"
+                                  rows="3"
+                                  placeholder="Nhập lý do từ chối đơn xin nghỉ..."
+                                  required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-danger">Xác nhận từ chối</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const rejectBaseUrl = /*[[@{/admin/leaves/reject/}]]*/ '/admin/leaves/reject/';
+
+        function openRejectModal(btn) {
+            const id = btn.getAttribute('data-id');
+            document.getElementById('rejectLeaveForm').action = rejectBaseUrl + id;
+            document.getElementById('rejectEmpLabel').textContent = btn.getAttribute('data-empname') || '-';
+            document.getElementById('rejectReasonInput').value = '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectLeaveModal')).show();
+        }
+    </script>
+</section>
+</body>
+</html>

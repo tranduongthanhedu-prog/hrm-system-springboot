@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout('Chấm công', 'attendance', ~{::section})}">
+<body>
+<section>
+    <style>
+        .att-table th, .att-table td {
+            padding: 0.45rem 0.35rem;
+            text-align: center;
+            font-size: 0.8rem;
+            border: 1px solid var(--hrm-border);
+        }
+        .att-sticky-col {
+            position: sticky;
+            left: 0;
+            background-color: #ffffff;
+            z-index: 2;
+            text-align: left !important;
+            min-width: 190px;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+        .att-table thead .att-sticky-col {
+            background-color: var(--hrm-bg);
+            z-index: 3;
+        }
+        .att-cell {
+            cursor: pointer;
+            min-width: 34px;
+            font-weight: 600;
+            transition: background-color 0.12s ease;
+        }
+        .att-cell:hover {
+            background-color: #e2e8f0 !important;
+        }
+        .att-X { background-color: #f0fdf4; color: #166534; }
+        .att-M { background-color: #fffbeb; color: #92400e; }
+        .att-HALF { background-color: #ffedd5; color: #c2410c; }
+        .att-P { background-color: #f1f5f9; color: #334155; }
+        .att-K { background-color: #fef2f2; color: #991b1b; }
+    </style>
+
+    <!-- Bộ lọc Tháng / Năm / Phòng ban -->
+    <div class="hrm-card mb-3 p-3">
+        <form th:action="@{/admin/attendance}" method="get" class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label for="attMonth" class="form-label small text-secondary mb-1">Tháng</label>
+                <select id="attMonth" name="month" class="form-select form-select-sm">
+                    <option th:each="m : ${#numbers.sequence(1, 12)}"
+                            th:value="${m}"
+                            th:text="'Tháng ' + ${m}"
+                            th:selected="${m == selectedMonth}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="attYear" class="form-label small text-secondary mb-1">Năm</label>
+                <select id="attYear" name="year" class="form-select form-select-sm">
+                    <option th:each="y : ${#numbers.sequence(selectedYear - 2, selectedYear + 1)}"
+                            th:value="${y}"
+                            th:text="${y}"
+                            th:selected="${y == selectedYear}"></option>
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="attDept" class="form-label small text-secondary mb-1">Phòng ban</label>
+                <select id="attDept" name="departmentId" class="form-select form-select-sm">
+                    <option value="">Tất cả phòng ban</option>
+                    <option th:each="dept : ${departments}"
+                            th:value="${dept.id}"
+                            th:text="${dept.name}"
+                            th:selected="${departmentId != null && departmentId == dept.id}"></option>
+                </select>
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2 justify-content-md-end">
+                <button type="submit" class="btn btn-sm btn-slate">
+                    <i class="bi bi-funnel me-1"></i>Xem bảng công
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Chú thích ký hiệu -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 small text-secondary">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span><span class="badge att-X border px-2">X</span> Đủ công</span>
+            <span><span class="badge att-M border px-2">M</span> Đi muộn</span>
+            <span><span class="badge att-HALF border px-2">X/2</span> Chưa check-out (0.5 công)</span>
+            <span><span class="badge att-P border px-2">P</span> Có phép</span>
+            <span><span class="badge att-K border px-2">K</span> Không phép</span>
+        </div>
+        <span>Nhấn trực tiếp vào từng ô ngày để cập nhật chấm công.</span>
+    </div>
+
+    <!-- Bảng lưới chấm công -->
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title" th:text="'Bảng chấm công tháng ' + ${selectedMonth} + '/' + ${selectedYear}">
+                Bảng chấm công
+            </h2>
+            <span class="small text-secondary" th:text="${#lists.size(employees)} + ' nhân viên'">0 nhân viên</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm att-table mb-0">
+                <thead>
+                <tr>
+                    <th class="att-sticky-col">Nhân viên</th>
+                    <th th:each="day : ${days}" th:text="${day}">1</th>
+                    <th style="min-width: 78px;">Tổng công</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(employees)}">
+                    <td th:colspan="${#lists.size(days) + 2}" class="text-center text-secondary py-4">
+                        Không có nhân viên nào trong phạm vi lọc.
+                    </td>
+                </tr>
+                <tr th:each="emp : ${employees}">
+                    <td class="att-sticky-col">
+                        <div class="fw-medium text-truncate" th:text="${emp.fullName}">Nguyễn Văn A</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;" th:text="${emp.employeeCode}">NV001</div>
+                    </td>
+
+                    <td th:each="day : ${days}"
+                        th:with="att=${attendanceMap[emp.id][day]},
+                                 sym=${symbolMap[emp.id][day]},
+                                 isHalf=${missingCheckOutMap[emp.id][day] == true},
+                                 dateStr=${dayDateMap[day]}"
+                        class="att-cell"
+                        th:classappend="${isHalf} ? 'att-HALF' : (${sym != null && !sym.isEmpty()} ? ('att-' + ${sym}) : '')"
+                        th:title="${isHalf ? 'Chưa check-out (0.5 công)' : (att != null && att.note != null ? att.note : 'Nhấn để sửa công')}"
+                        th:attr="data-empid=${emp.id},
+                                 data-empname=${emp.employeeCode + ' - ' + emp.fullName},
+                                 data-workdate=${dateStr},
+                                 data-status=${att != null ? att.status : ''},
+                                 data-checkin=${att != null && att.checkIn != null ? #temporals.format(att.checkIn, 'HH:mm') : ''},
+                                 data-checkout=${att != null && att.checkOut != null ? #temporals.format(att.checkOut, 'HH:mm') : ''},
+                                 data-note=${att != null ? att.note : ''}"
+                        onclick="openAttendanceModal(this)"
+                        th:text="${isHalf ? 'X/2' : (sym ?: '')}">
+                    </td>
+
+                    <td class="fw-semibold" style="background-color: var(--hrm-bg);"
+                        th:text="${totalDaysMap[emp.id] != null ? #numbers.formatDecimal(totalDaysMap[emp.id], 1, 1) : '0.0'}">
+                        0.0
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Sửa công -->
+    <div class="modal fade" id="attendanceModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form th:action="@{/admin/attendance/save}" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Cập nhật chấm công</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="attEmpId" name="employeeId">
+                    <input type="hidden" id="attWorkDate" name="workDate">
+                    <input type="hidden" name="month" th:value="${selectedMonth}">
+                    <input type="hidden" name="year" th:value="${selectedYear}">
+                    <input type="hidden" name="departmentId" th:value="${departmentId}">
+
+                    <div class="p-2 px-3 rounded mb-3 small" style="background-color: var(--hrm-bg); border: 1px solid var(--hrm-border);">
+                        <div>Nhân viên: <strong id="attEmpLabel">-</strong></div>
+                        <div>Ngày làm việc: <strong id="attDateLabel">-</strong></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="attStatus" class="form-label small fw-medium">Trạng thái chấm công</label>
+                        <select id="attStatus" name="status" class="form-select form-select-sm">
+                            <option value="">-- Xóa / Chưa chấm công --</option>
+                            <option value="DU_CONG">X - Đủ công</option>
+                            <option value="DI_MUON">M - Đi muộn</option>
+                            <option value="CO_PHEP">P - Có phép</option>
+                            <option value="KHONG_PHEP">K - Không phép</option>
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="attCheckIn" class="form-label small fw-medium">Giờ vào</label>
+                            <input type="time" id="attCheckIn" name="checkIn" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label for="attCheckOut" class="form-label small fw-medium">Giờ ra</label>
+                            <input type="time" id="attCheckOut" name="checkOut" class="form-control form-control-sm">
+                        </div>
+                    </div>
+
+                    <div class="mb-0">
+                        <label for="attNote" class="form-label small fw-medium">Ghi chú</label>
+                        <textarea id="attNote" name="note" class="form-control form-control-sm" rows="2" placeholder="Ghi chú lý do điều chỉnh công..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Lưu chấm công</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function normalizeStatusValue(raw) {
+            if (!raw) return '';
+            const up = raw.toUpperCase();
+            if (up === 'X' || up === 'PRESENT') return 'DU_CONG';
+            if (up === 'M' || up === 'LATE') return 'DI_MUON';
+            if (up === 'P' || up === 'NGHI_PHEP' || up === 'LEAVE') return 'CO_PHEP';
+            if (up === 'K' || up === 'NGHI_KHONG_PHEP' || up === 'VANG_MAT' || up === 'ABSENT') return 'KHONG_PHEP';
+            return up;
+        }
+
+        function openAttendanceModal(cell) {
+            document.getElementById('attEmpId').value = cell.getAttribute('data-empid') || '';
+            document.getElementById('attWorkDate').value = cell.getAttribute('data-workdate') || '';
+            document.getElementById('attEmpLabel').textContent = cell.getAttribute('data-empname') || '-';
+            document.getElementById('attDateLabel').textContent = cell.getAttribute('data-workdate') || '-';
+            document.getElementById('attStatus').value = normalizeStatusValue(cell.getAttribute('data-status'));
+            document.getElementById('attCheckIn').value = cell.getAttribute('data-checkin') || '';
+            document.getElementById('attCheckOut').value = cell.getAttribute('data-checkout') || '';
+            document.getElementById('attNote').value = cell.getAttribute('data-note') || '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('attendanceModal')).show();
+        }
+    </script>
+</section>
+</body>
+</html>

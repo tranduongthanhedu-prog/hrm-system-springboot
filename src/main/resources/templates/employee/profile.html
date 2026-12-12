@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/employee-layout :: layout('Hồ sơ cá nhân', 'profile', ~{::section})}">
+<body>
+<section>
+    <div class="row g-4">
+        <!-- Cột trái: Thông tin cá nhân + Hợp đồng hiện tại -->
+        <div class="col-12 col-lg-8">
+            <div class="hrm-card mb-4">
+                <div class="hrm-card-header">
+                    <h2 class="hrm-card-title">Thông tin cá nhân</h2>
+                    <span th:if="${employee != null}"
+                          class="badge"
+                          th:classappend="${employee.status == 'DANG_LAM_VIEC'} ? 'badge-soft-success' : (${employee.status == 'THU_VIEC'} ? 'badge-soft-warning' : 'badge-soft-danger')"
+                          th:text="${employee.status == 'DANG_LAM_VIEC'} ? 'Đang làm việc' : (${employee.status == 'THU_VIEC'} ? 'Thử việc' : (${employee.status == 'DA_NGHI_VIEC'} ? 'Đã nghỉ việc' : employee.status))">
+                    </span>
+                </div>
+                <div class="p-4">
+                    <div th:if="${employee == null}" class="text-secondary small">
+                        Tài khoản chưa được liên kết với hồ sơ nhân viên.
+                    </div>
+                    <div th:if="${employee != null}" class="row g-3 small">
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Mã nhân viên</div>
+                            <div class="fw-medium mt-1" th:text="${employee.employeeCode}">NV001</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Họ và tên</div>
+                            <div class="fw-medium mt-1" th:text="${employee.fullName}">Nguyễn Văn A</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Phòng ban</div>
+                            <div class="fw-medium mt-1" th:text="${employee.department != null ? employee.department.name : '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Chức vụ</div>
+                            <div class="fw-medium mt-1" th:text="${employee.position != null ? employee.position.name : '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Ngày sinh</div>
+                            <div class="mt-1" th:text="${employee.dob != null ? #temporals.format(employee.dob, 'dd/MM/yyyy') : '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Giới tính</div>
+                            <div class="mt-1"
+                                 th:text="${employee.gender == 'NAM'} ? 'Nam' : (${employee.gender == 'NU'} ? 'Nữ' : (${employee.gender ?: '-'}))">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Số CCCD</div>
+                            <div class="mt-1" th:text="${employee.cccd ?: '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Ngày vào làm</div>
+                            <div class="mt-1" th:text="${employee.hireDate != null ? #temporals.format(employee.hireDate, 'dd/MM/yyyy') : '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Số điện thoại</div>
+                            <div class="mt-1" th:text="${employee.phone ?: '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Email</div>
+                            <div class="mt-1" th:text="${employee.email ?: '-'}">-</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-secondary">Địa chỉ</div>
+                            <div class="mt-1" th:text="${employee.address ?: '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Ngân hàng</div>
+                            <div class="mt-1" th:text="${employee.bankName ?: '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Số tài khoản</div>
+                            <div class="mt-1" th:text="${employee.bankAccount ?: '-'}">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hợp đồng hiện tại -->
+            <div class="hrm-card">
+                <div class="hrm-card-header">
+                    <h2 class="hrm-card-title">Hợp đồng lao động hiện tại</h2>
+                </div>
+                <div class="p-4">
+                    <div th:if="${currentContract == null}" class="text-secondary small">
+                        Chưa có thông tin hợp đồng lao động.
+                    </div>
+                    <div th:if="${currentContract != null}" class="row g-3 small">
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Số hợp đồng</div>
+                            <div class="fw-medium mt-1" th:text="${currentContract.contractNumber}">HD-001</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Loại hợp đồng</div>
+                            <div class="fw-medium mt-1"
+                                 th:text="${currentContract.contractType == 'THU_VIEC'} ? 'Thử việc' : (${currentContract.contractType == 'XAC_DINH_THOI_HAN'} ? 'Xác định thời hạn' : (${currentContract.contractType == 'KHONG_XAC_DINH_THOI_HAN' || currentContract.contractType == 'KHONG_THOI_HAN'} ? 'Không xác định thời hạn' : currentContract.contractType))">
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Ngày bắt đầu</div>
+                            <div class="mt-1" th:text="${currentContract.startDate != null ? #temporals.format(currentContract.startDate, 'dd/MM/yyyy') : '-'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Ngày kết thúc</div>
+                            <div class="mt-1" th:text="${currentContract.endDate != null ? #temporals.format(currentContract.endDate, 'dd/MM/yyyy') : 'Không thời hạn'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Lương cơ bản</div>
+                            <div class="fw-semibold mt-1"
+                                 th:text="${currentContract.baseSalary != null ? #numbers.formatDecimal(currentContract.baseSalary, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">-</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-secondary">Trạng thái</div>
+                            <div class="mt-1">
+                                <span class="badge"
+                                      th:classappend="${currentContract.status == 'HIEU_LUC' || currentContract.status == 'ACTIVE'} ? 'badge-soft-success' : (${currentContract.status == 'HET_HAN' || currentContract.status == 'EXPIRED'} ? 'badge-soft-warning' : 'badge-soft-danger')"
+                                      th:text="${currentContract.status == 'HIEU_LUC' || currentContract.status == 'ACTIVE'} ? 'Hiệu lực' : (${currentContract.status == 'HET_HAN' || currentContract.status == 'EXPIRED'} ? 'Hết hạn' : (${currentContract.status == 'CHAM_DUT' || currentContract.status == 'TERMINATED'} ? 'Chấm dứt' : currentContract.status))">
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Đổi mật khẩu -->
+        <div class="col-12 col-lg-4">
+            <div class="hrm-card">
+                <div class="hrm-card-header">
+                    <h2 class="hrm-card-title">Đổi mật khẩu</h2>
+                </div>
+                <div class="p-4">
+                    <form th:action="@{/employee/profile/change-password}" method="post">
+                        <div class="mb-3">
+                            <label for="currentPassword" class="form-label small fw-medium">Mật khẩu hiện tại</label>
+                            <input type="password" id="currentPassword" name="currentPassword" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label small fw-medium">Mật khẩu mới</label>
+                            <input type="password" id="newPassword" name="newPassword" class="form-control form-control-sm" minlength="6" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="confirmPassword" class="form-label small fw-medium">Xác nhận mật khẩu mới</label>
+                            <input type="password" id="confirmPassword" name="confirmPassword" class="form-control form-control-sm" minlength="6" required>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-slate w-100 py-2">
+                            Cập nhật mật khẩu
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

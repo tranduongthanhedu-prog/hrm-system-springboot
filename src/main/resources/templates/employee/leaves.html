@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/employee-layout :: layout('Đơn xin nghỉ phép', 'leaves', ~{::section})}">
+<body>
+<section>
+    <div th:if="${employee == null}" class="alert alert-warning small">
+        Tài khoản của bạn chưa được liên kết với hồ sơ nhân viên. Vui lòng liên hệ bộ phận HR.
+    </div>
+
+    <!-- 3 thẻ số ngày phép năm -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="hrm-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="hrm-stat-label">Tổng phép năm</div>
+                    <div class="hrm-stat-value" th:text="${totalAnnualLeave} + ' ngày'">12 ngày</div>
+                </div>
+                <div class="hrm-stat-icon">
+                    <i class="bi bi-calendar3"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="hrm-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="hrm-stat-label">Đã sử dụng</div>
+                    <div class="hrm-stat-value" th:text="${usedAnnualLeave} + ' ngày'">0 ngày</div>
+                </div>
+                <div class="hrm-stat-icon">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="hrm-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="hrm-stat-label">Phép năm còn lại</div>
+                    <div class="hrm-stat-value" th:text="${remainingAnnualLeave} + ' ngày'">12 ngày</div>
+                </div>
+                <div class="hrm-stat-icon">
+                    <i class="bi bi-calendar-plus"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng lịch sử đơn đã gửi -->
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Lịch sử đơn xin nghỉ phép</h2>
+            <button type="button"
+                    class="btn btn-sm btn-slate"
+                    data-bs-toggle="modal"
+                    data-bs-target="#createLeaveModal"
+                    th:disabled="${employee == null}">
+                <i class="bi bi-plus-lg me-1"></i>Tạo đơn xin nghỉ
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Loại nghỉ</th>
+                    <th>Thời gian nghỉ</th>
+                    <th>Số ngày</th>
+                    <th>Lý do</th>
+                    <th>Ngày gửi</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(leaves)}">
+                    <td colspan="7" class="text-center text-secondary py-4">Bạn chưa gửi đơn xin nghỉ nào.</td>
+                </tr>
+                <tr th:each="lr : ${leaves}">
+                    <td>
+                        <span class="badge badge-soft-slate"
+                              th:text="${lr.leaveType == 'PHEP_NAM'} ? 'Phép năm' : (${lr.leaveType == 'NGHI_OM'} ? 'Nghỉ ốm' : (${lr.leaveType == 'KHONG_LUONG'} ? 'Nghỉ không lương' : lr.leaveType))">
+                            Phép năm
+                        </span>
+                    </td>
+                    <td class="text-nowrap">
+                        <span th:text="${lr.startDate != null ? #temporals.format(lr.startDate, 'dd/MM/yyyy') : '-'}">01/12/2026</span>
+                        <span class="text-secondary"> &rarr; </span>
+                        <span th:text="${lr.endDate != null ? #temporals.format(lr.endDate, 'dd/MM/yyyy') : '-'}">02/12/2026</span>
+                    </td>
+                    <td class="fw-medium" th:text="${lr.totalDays} + ' ngày'">2 ngày</td>
+                    <td style="max-width: 260px;">
+                        <div th:text="${lr.reason ?: '-'}">Việc gia đình</div>
+                        <div th:if="${lr.rejectReason != null && !lr.rejectReason.isEmpty()}" class="small text-danger mt-1">
+                            Lý do từ chối: <span th:text="${lr.rejectReason}"></span>
+                        </div>
+                    </td>
+                    <td class="text-secondary small text-nowrap"
+                        th:text="${lr.createdAt != null ? #temporals.format(lr.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${lr.status == 'DA_DUYET' || lr.status == 'APPROVED'} ? 'badge-soft-success' : (${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'} ? 'badge-soft-warning' : (${lr.status == 'DA_HUY' || lr.status == 'CANCELLED'} ? 'badge-soft-slate' : 'badge-soft-danger'))"
+                              th:text="${lr.status == 'DA_DUYET' || lr.status == 'APPROVED'} ? 'Đã duyệt' : (${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'} ? 'Chờ duyệt' : (${lr.status == 'TU_CHOI' || lr.status == 'REJECTED'} ? 'Từ chối' : (${lr.status == 'DA_HUY' || lr.status == 'CANCELLED'} ? 'Đã hủy' : lr.status)))">
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <form th:if="${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'}"
+                              th:action="@{/employee/leaves/cancel/{id}(id=${lr.id})}"
+                              method="post"
+                              class="d-inline"
+                              onsubmit="return confirm('Xác nhận hủy đơn xin nghỉ phép này?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-x-lg me-1"></i>Hủy đơn
+                            </button>
+                        </form>
+                        <span th:unless="${lr.status == 'CHO_DUYET' || lr.status == 'PENDING'}"
+                              class="small text-secondary">-</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Tạo đơn xin nghỉ -->
+    <div class="modal fade" id="createLeaveModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form th:action="@{/employee/leaves/create}" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Tạo đơn xin nghỉ phép</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="leaveType" class="form-label small fw-medium">Loại nghỉ phép <span class="text-danger">*</span></label>
+                        <select id="leaveType" name="leaveType" class="form-select form-select-sm" required>
+                            <option value="PHEP_NAM">Phép năm</option>
+                            <option value="NGHI_OM">Nghỉ ốm</option>
+                            <option value="KHONG_LUONG">Nghỉ không lương</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="startDate" class="form-label small fw-medium">Từ ngày <span class="text-danger">*</span></label>
+                            <input type="date" id="startDate" name="startDate" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label for="endDate" class="form-label small fw-medium">Đến ngày <span class="text-danger">*</span></label>
+                            <input type="date" id="endDate" name="endDate" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label for="reason" class="form-label small fw-medium">Lý do xin nghỉ <span class="text-danger">*</span></label>
+                        <textarea id="reason" name="reason" class="form-control form-control-sm" rows="3" placeholder="Nhập lý do xin nghỉ phép..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Gửi đơn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+</body>
+</html>

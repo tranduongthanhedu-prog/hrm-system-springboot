@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout('Hợp đồng lao động', 'contracts', ~{::section})}">
+<body>
+<section>
+    <!-- Bộ lọc hợp đồng -->
+    <div class="hrm-card mb-3 p-3">
+        <form th:action="@{/admin/contracts}" method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label for="keyword" class="form-label small text-secondary mb-1">Tìm kiếm</label>
+                <input type="text"
+                       id="keyword"
+                       name="keyword"
+                       class="form-control form-control-sm"
+                       th:value="${keyword}"
+                       placeholder="Số hợp đồng, mã NV, họ tên...">
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <label for="contractType" class="form-label small text-secondary mb-1">Loại hợp đồng</label>
+                <select id="contractType" name="contractType" class="form-select form-select-sm">
+                    <option value="">Tất cả loại</option>
+                    <option value="THU_VIEC" th:selected="${contractType == 'THU_VIEC'}">Thử việc</option>
+                    <option value="XAC_DINH_THOI_HAN" th:selected="${contractType == 'XAC_DINH_THOI_HAN'}">Xác định thời hạn</option>
+                    <option value="KHONG_XAC_DINH_THOI_HAN" th:selected="${contractType == 'KHONG_XAC_DINH_THOI_HAN'}">Không xác định thời hạn</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-md-2">
+                <label for="status" class="form-label small text-secondary mb-1">Trạng thái</label>
+                <select id="status" name="status" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="HIEU_LUC" th:selected="${status == 'HIEU_LUC'}">Hiệu lực</option>
+                    <option value="HET_HAN" th:selected="${status == 'HET_HAN'}">Hết hạn</option>
+                    <option value="CHAM_DUT" th:selected="${status == 'CHAM_DUT'}">Chấm dứt</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2 justify-content-md-end">
+                <button type="submit" class="btn btn-sm btn-slate">
+                    <i class="bi bi-search me-1"></i>Lọc
+                </button>
+                <a th:href="@{/admin/contracts}" class="btn btn-sm btn-outline-slate">Đặt lại</a>
+                <button type="button" class="btn btn-sm btn-slate" data-bs-toggle="modal" data-bs-target="#createContractModal">
+                    <i class="bi bi-plus-lg me-1"></i>Tạo mới
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng danh sách hợp đồng -->
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Danh sách hợp đồng lao động</h2>
+            <span class="small text-secondary" th:text="${#lists.size(contracts)} + ' hợp đồng'">0 hợp đồng</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Số hợp đồng</th>
+                    <th>Nhân viên</th>
+                    <th>Loại hợp đồng</th>
+                    <th>Ngày bắt đầu</th>
+                    <th>Ngày kết thúc</th>
+                    <th>Lương cơ bản</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(contracts)}">
+                    <td colspan="8" class="text-center text-secondary py-4">Không tìm thấy hợp đồng phù hợp.</td>
+                </tr>
+                <tr th:each="c : ${contracts}">
+                    <td class="fw-medium" th:text="${c.contractNumber}">HD-001</td>
+                    <td>
+                        <div class="fw-medium" th:text="${c.employee != null ? c.employee.fullName : '-'}">Nguyễn Văn A</div>
+                        <div class="small text-secondary" th:text="${c.employee != null ? c.employee.employeeCode : ''}">NV001</div>
+                    </td>
+                    <td th:text="${c.contractType == 'THU_VIEC'} ? 'Thử việc' : (${c.contractType == 'XAC_DINH_THOI_HAN'} ? 'Xác định thời hạn' : (${c.contractType == 'KHONG_XAC_DINH_THOI_HAN' || c.contractType == 'KHONG_THOI_HAN'} ? 'Không xác định thời hạn' : c.contractType))">
+                        Xác định thời hạn
+                    </td>
+                    <td th:text="${c.startDate != null ? #temporals.format(c.startDate, 'dd/MM/yyyy') : '-'}">01/01/2026</td>
+                    <td th:text="${c.endDate != null ? #temporals.format(c.endDate, 'dd/MM/yyyy') : 'Không thời hạn'}">31/12/2026</td>
+                    <td th:text="${c.baseSalary != null ? #numbers.formatDecimal(c.baseSalary, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">15,000,000 đ</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${c.status == 'HIEU_LUC' || c.status == 'ACTIVE'} ? 'badge-soft-success' : (${c.status == 'HET_HAN' || c.status == 'EXPIRED'} ? 'badge-soft-warning' : 'badge-soft-danger')"
+                              th:text="${c.status == 'HIEU_LUC' || c.status == 'ACTIVE'} ? 'Hiệu lực' : (${c.status == 'HET_HAN' || c.status == 'EXPIRED'} ? 'Hết hạn' : (${c.status == 'CHAM_DUT' || c.status == 'TERMINATED'} ? 'Chấm dứt' : c.status))">
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <th:block th:if="${c.status == 'HIEU_LUC' || c.status == 'ACTIVE'}">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-slate me-1"
+                                    th:attr="data-id=${c.id},
+                                             data-number=${c.contractNumber},
+                                             data-empname=${c.employee != null ? c.employee.fullName : ''},
+                                             data-type=${c.contractType},
+                                             data-enddate=${c.endDate != null ? #temporals.format(c.endDate, 'yyyy-MM-dd') : ''},
+                                             data-salary=${c.baseSalary}"
+                                    onclick="openRenewModal(this)">
+                                <i class="bi bi-arrow-repeat me-1"></i>Gia hạn
+                            </button>
+                            <form th:action="@{/admin/contracts/terminate/{id}(id=${c.id})}"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Xác nhận chấm dứt hợp đồng này?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-x-circle me-1"></i>Chấm dứt
+                                </button>
+                            </form>
+                        </th:block>
+                        <span th:unless="${c.status == 'HIEU_LUC' || c.status == 'ACTIVE'}"
+                              class="small text-secondary">Đã kết thúc</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Tạo hợp đồng mới -->
+    <div class="modal fade" id="createContractModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form th:action="@{/admin/contracts/save}" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Tạo hợp đồng lao động mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="newContractNumber" class="form-label small fw-medium">Số hợp đồng <span class="text-danger">*</span></label>
+                        <input type="text" id="newContractNumber" name="contractNumber" class="form-control form-control-sm" placeholder="VD: HDLD-2026-001" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newEmployeeId" class="form-label small fw-medium">Nhân viên <span class="text-danger">*</span></label>
+                        <select id="newEmployeeId" name="employeeId" class="form-select form-select-sm" required>
+                            <option value="">-- Chọn nhân viên --</option>
+                            <option th:each="emp : ${employees}"
+                                    th:value="${emp.id}"
+                                    th:text="${emp.employeeCode + ' - ' + emp.fullName}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newContractType" class="form-label small fw-medium">Loại hợp đồng <span class="text-danger">*</span></label>
+                        <select id="newContractType" name="contractType" class="form-select form-select-sm" required>
+                            <option value="THU_VIEC">Thử việc</option>
+                            <option value="XAC_DINH_THOI_HAN" selected>Xác định thời hạn</option>
+                            <option value="KHONG_XAC_DINH_THOI_HAN">Không xác định thời hạn</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="newStartDate" class="form-label small fw-medium">Ngày bắt đầu <span class="text-danger">*</span></label>
+                            <input type="date" id="newStartDate" name="startDate" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label for="newEndDate" class="form-label small fw-medium">Ngày kết thúc</label>
+                            <input type="date" id="newEndDate" name="endDate" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <label for="newBaseSalary" class="form-label small fw-medium">Lương cơ bản (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" id="newBaseSalary" name="baseSalary" class="form-control form-control-sm" min="0" step="1000" required>
+                        </div>
+                        <div class="col-5">
+                            <label for="newStatus" class="form-label small fw-medium">Trạng thái</label>
+                            <select id="newStatus" name="status" class="form-select form-select-sm">
+                                <option value="HIEU_LUC" selected>Hiệu lực</option>
+                                <option value="HET_HAN">Hết hạn</option>
+                                <option value="CHAM_DUT">Chấm dứt</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Tạo hợp đồng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Gia hạn hợp đồng -->
+    <div class="modal fade" id="renewContractModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="renewContractForm" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold">Gia hạn hợp đồng</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-2 px-3 rounded mb-3 small" style="background-color: var(--hrm-bg); border: 1px solid var(--hrm-border);">
+                        <div>Hợp đồng: <strong id="renewNumberLabel">-</strong></div>
+                        <div>Nhân viên: <strong id="renewEmpLabel">-</strong></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="renewType" class="form-label small fw-medium">Loại hợp đồng sau gia hạn</label>
+                        <select id="renewType" name="contractType" class="form-select form-select-sm" required>
+                            <option value="THU_VIEC">Thử việc</option>
+                            <option value="XAC_DINH_THOI_HAN">Xác định thời hạn</option>
+                            <option value="KHONG_XAC_DINH_THOI_HAN">Không xác định thời hạn</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="renewEndDate" class="form-label small fw-medium">Ngày kết thúc mới (để trống nếu không thời hạn)</label>
+                        <input type="date" id="renewEndDate" name="newEndDate" class="form-control form-control-sm">
+                    </div>
+                    <div class="mb-0">
+                        <label for="renewSalary" class="form-label small fw-medium">Mức lương cơ bản mới (VNĐ) <span class="text-danger">*</span></label>
+                        <input type="number" id="renewSalary" name="baseSalary" class="form-control form-control-sm" min="0" step="1000" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Xác nhận gia hạn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const renewBaseUrl = /*[[@{/admin/contracts/renew/}]]*/ '/admin/contracts/renew/';
+
+        function openRenewModal(btn) {
+            const id = btn.getAttribute('data-id');
+            document.getElementById('renewContractForm').action = renewBaseUrl + id;
+            document.getElementById('renewNumberLabel').textContent = btn.getAttribute('data-number') || '-';
+            document.getElementById('renewEmpLabel').textContent = btn.getAttribute('data-empname') || '-';
+            document.getElementById('renewType').value = btn.getAttribute('data-type') || 'XAC_DINH_THOI_HAN';
+            document.getElementById('renewEndDate').value = btn.getAttribute('data-enddate') || '';
+            document.getElementById('renewSalary').value = btn.getAttribute('data-salary') || '0';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('renewContractModal')).show();
+        }
+    </script>
+</section>
+</body>
+</html>

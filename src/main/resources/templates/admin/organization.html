@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout('Phòng ban & Chức vụ', 'organization', ~{::section})}">
+<body>
+<section>
+    <!-- Bảng Phòng ban -->
+    <div class="hrm-card mb-4">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Danh sách phòng ban</h2>
+            <button type="button" class="btn btn-sm btn-slate" onclick="openDeptModal()">
+                <i class="bi bi-plus-lg me-1"></i>Thêm phòng ban
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th style="width: 140px;">Mã phòng ban</th>
+                    <th style="width: 240px;">Tên phòng ban</th>
+                    <th>Mô tả</th>
+                    <th class="text-end" style="width: 160px;">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(departments)}">
+                    <td colspan="4" class="text-center text-secondary py-4">Chưa có phòng ban nào.</td>
+                </tr>
+                <tr th:each="dept : ${departments}">
+                    <td class="fw-medium" th:text="${dept.code}">PB01</td>
+                    <td class="fw-medium" th:text="${dept.name}">Kỹ thuật</td>
+                    <td class="text-secondary" th:text="${dept.description ?: '-'}">Mô tả</td>
+                    <td class="text-end">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-slate me-1"
+                                th:attr="data-id=${dept.id},data-code=${dept.code},data-name=${dept.name},data-description=${dept.description}"
+                                onclick="openDeptModal(this)">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <form th:action="@{/admin/organization/departments/delete/{id}(id=${dept.id})}"
+                              method="post"
+                              class="d-inline"
+                              onsubmit="return confirm('Bạn có chắc muốn xóa phòng ban này?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Bảng Chức vụ -->
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Danh sách chức vụ</h2>
+            <button type="button" class="btn btn-sm btn-slate" onclick="openPosModal()">
+                <i class="bi bi-plus-lg me-1"></i>Thêm chức vụ
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th style="width: 140px;">Mã chức vụ</th>
+                    <th>Tên chức vụ</th>
+                    <th style="width: 220px;">Phụ cấp chức vụ</th>
+                    <th class="text-end" style="width: 160px;">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(positions)}">
+                    <td colspan="4" class="text-center text-secondary py-4">Chưa có chức vụ nào.</td>
+                </tr>
+                <tr th:each="pos : ${positions}">
+                    <td class="fw-medium" th:text="${pos.code}">CV01</td>
+                    <td class="fw-medium" th:text="${pos.name}">Trưởng phòng</td>
+                    <td th:text="${pos.allowance != null ? #numbers.formatDecimal(pos.allowance, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">2,000,000 đ</td>
+                    <td class="text-end">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-slate me-1"
+                                th:attr="data-id=${pos.id},data-code=${pos.code},data-name=${pos.name},data-allowance=${pos.allowance}"
+                                onclick="openPosModal(this)">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <form th:action="@{/admin/organization/positions/delete/{id}(id=${pos.id})}"
+                              method="post"
+                              class="d-inline"
+                              onsubmit="return confirm('Bạn có chắc muốn xóa chức vụ này?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Phòng ban -->
+    <div class="modal fade" id="departmentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form th:action="@{/admin/organization/departments/save}" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold" id="deptModalTitle">Thêm phòng ban</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="deptId" name="id">
+                    <div class="mb-3">
+                        <label for="deptCode" class="form-label small fw-medium">Mã phòng ban <span class="text-danger">*</span></label>
+                        <input type="text" id="deptCode" name="code" class="form-control" placeholder="VD: IT, HR, KT" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="deptName" class="form-label small fw-medium">Tên phòng ban <span class="text-danger">*</span></label>
+                        <input type="text" id="deptName" name="name" class="form-control" placeholder="Nhập tên phòng ban" required>
+                    </div>
+                    <div class="mb-0">
+                        <label for="deptDescription" class="form-label small fw-medium">Mô tả</label>
+                        <textarea id="deptDescription" name="description" class="form-control" rows="3" placeholder="Mô tả chức năng phòng ban"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Lưu thông tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Chức vụ -->
+    <div class="modal fade" id="positionModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form th:action="@{/admin/organization/positions/save}" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-semibold" id="posModalTitle">Thêm chức vụ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="posId" name="id">
+                    <div class="mb-3">
+                        <label for="posCode" class="form-label small fw-medium">Mã chức vụ <span class="text-danger">*</span></label>
+                        <input type="text" id="posCode" name="code" class="form-control" placeholder="VD: TP, NV, GD" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="posName" class="form-label small fw-medium">Tên chức vụ <span class="text-danger">*</span></label>
+                        <input type="text" id="posName" name="name" class="form-control" placeholder="Nhập tên chức vụ" required>
+                    </div>
+                    <div class="mb-0">
+                        <label for="posAllowance" class="form-label small fw-medium">Phụ cấp chức vụ (VNĐ)</label>
+                        <input type="number" id="posAllowance" name="allowance" class="form-control" min="0" step="1000" value="0">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-slate" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-slate">Lưu thông tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openDeptModal(btn) {
+            const modalEl = document.getElementById('departmentModal');
+            if (btn) {
+                document.getElementById('deptModalTitle').textContent = 'Cập nhật phòng ban';
+                document.getElementById('deptId').value = btn.getAttribute('data-id') || '';
+                document.getElementById('deptCode').value = btn.getAttribute('data-code') || '';
+                document.getElementById('deptName').value = btn.getAttribute('data-name') || '';
+                document.getElementById('deptDescription').value = btn.getAttribute('data-description') || '';
+            } else {
+                document.getElementById('deptModalTitle').textContent = 'Thêm phòng ban';
+                document.getElementById('deptId').value = '';
+                document.getElementById('deptCode').value = '';
+                document.getElementById('deptName').value = '';
+                document.getElementById('deptDescription').value = '';
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        function openPosModal(btn) {
+            const modalEl = document.getElementById('positionModal');
+            if (btn) {
+                document.getElementById('posModalTitle').textContent = 'Cập nhật chức vụ';
+                document.getElementById('posId').value = btn.getAttribute('data-id') || '';
+                document.getElementById('posCode').value = btn.getAttribute('data-code') || '';
+                document.getElementById('posName').value = btn.getAttribute('data-name') || '';
+                document.getElementById('posAllowance').value = btn.getAttribute('data-allowance') || '0';
+            } else {
+                document.getElementById('posModalTitle').textContent = 'Thêm chức vụ';
+                document.getElementById('posId').value = '';
+                document.getElementById('posCode').value = '';
+                document.getElementById('posName').value = '';
+                document.getElementById('posAllowance').value = '0';
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    </script>
+</section>
+</body>
+</html>

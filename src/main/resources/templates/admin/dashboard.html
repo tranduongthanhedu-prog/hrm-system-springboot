@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout('Tổng quan', 'dashboard', ~{::section})}">
+<body>
+<section>
+    <!-- 4 thẻ thống kê -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="hrm-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="hrm-stat-label">Tổng nhân viên</div>
+                    <div class="hrm-stat-value" th:text="${totalEmployees}">0</div>
+                </div>
+                <div class="hrm-stat-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="hrm-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="hrm-stat-label">Nhân viên mới (tháng này)</div>
+                    <div class="hrm-stat-value" th:text="${newEmployeesThisMonth}">0</div>
+                </div>
+                <div class="hrm-stat-icon">
+                    <i class="bi bi-person-plus"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="hrm-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="hrm-stat-label">Nghỉ hôm nay</div>
+                    <div class="hrm-stat-value" th:text="${onLeaveToday}">0</div>
+                </div>
+                <div class="hrm-stat-icon">
+                    <i class="bi bi-calendar-minus"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="hrm-stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="hrm-stat-label">Đơn chờ duyệt</div>
+                    <div class="hrm-stat-value" th:text="${pendingLeaveRequests}">0</div>
+                </div>
+                <div class="hrm-stat-icon">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Biểu đồ cột Quỹ lương theo tháng -->
+    <div class="hrm-card mb-4">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Quỹ lương theo tháng</h2>
+            <form method="get" th:action="@{/admin/dashboard}" class="d-flex align-items-center gap-2">
+                <label for="yearSelect" class="small text-secondary mb-0">Năm:</label>
+                <select id="yearSelect" name="year" class="form-select form-select-sm" style="width: 95px;" onchange="this.form.submit()">
+                    <option th:each="y : ${#numbers.sequence(selectedYear - 2, selectedYear + 1)}"
+                            th:value="${y}"
+                            th:text="${y}"
+                            th:selected="${y == selectedYear}"></option>
+                </select>
+            </form>
+        </div>
+        <div class="p-3 p-md-4">
+            <div style="height: 300px;">
+                <canvas id="payrollChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng Hợp đồng sắp hết hạn trong 30 ngày -->
+    <div class="hrm-card">
+        <div class="hrm-card-header">
+            <h2 class="hrm-card-title">Hợp đồng sắp hết hạn trong 30 ngày</h2>
+            <a th:href="@{/admin/contracts}" class="btn btn-sm btn-outline-slate">Xem tất cả</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hrm">
+                <thead>
+                <tr>
+                    <th>Số hợp đồng</th>
+                    <th>Nhân viên</th>
+                    <th>Phòng ban</th>
+                    <th>Loại hợp đồng</th>
+                    <th>Ngày hết hạn</th>
+                    <th>Lương cơ bản</th>
+                    <th>Còn lại</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(expiringContracts)}">
+                    <td colspan="7" class="text-center text-secondary py-4">
+                        Không có hợp đồng nào sắp hết hạn trong 30 ngày tới.
+                    </td>
+                </tr>
+                <tr th:each="c : ${expiringContracts}">
+                    <td class="fw-medium" th:text="${c.contractNumber}">HD-001</td>
+                    <td>
+                        <div class="fw-medium" th:text="${c.employee != null ? c.employee.fullName : '-'}">Nguyễn Văn A</div>
+                        <div class="small text-secondary" th:text="${c.employee != null ? c.employee.employeeCode : ''}">NV001</div>
+                    </td>
+                    <td th:text="${c.employee != null && c.employee.department != null ? c.employee.department.name : '-'}">Kỹ thuật</td>
+                    <td th:text="${c.contractType == 'THU_VIEC'} ? 'Thử việc' : (${c.contractType == 'XAC_DINH_THOI_HAN' || c.contractType == '1_NAM' || c.contractType == '3_NAM'} ? 'Xác định thời hạn' : (${c.contractType == 'KHONG_XAC_DINH_THOI_HAN' || c.contractType == 'KHONG_THOI_HAN'} ? 'Không xác định thời hạn' : c.contractType))">Xác định thời hạn</td>
+                    <td th:text="${c.endDate != null ? #temporals.format(c.endDate, 'dd/MM/yyyy') : '-'}">31/12/2026</td>
+                    <td th:text="${c.baseSalary != null ? #numbers.formatDecimal(c.baseSalary, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">15,000,000 đ</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${daysLeftMap[c.id] != null && daysLeftMap[c.id] <= 7} ? 'badge-soft-danger' : 'badge-soft-warning'"
+                              th:text="${daysLeftMap[c.id] != null ? (daysLeftMap[c.id] < 0 ? 'Quá hạn ' + (-daysLeftMap[c.id]) + ' ngày' : daysLeftMap[c.id] + ' ngày') : '-'}">10 ngày</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        (function () {
+            const payrollData = /*[[${payrollChartData}]]*/ [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            const ctx = document.getElementById('payrollChart');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
+                    datasets: [{
+                        label: 'Tổng quỹ lương (VNĐ)',
+                        data: payrollData,
+                        backgroundColor: '#475569',
+                        hoverBackgroundColor: '#334155',
+                        borderRadius: 4,
+                        maxBarThickness: 38
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const val = context.parsed.y || 0;
+                                    return ' ' + val.toLocaleString('vi-VN') + ' đ';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#64748b'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#e2e8f0'
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                callback: function (value) {
+                                    if (value >= 1000000) {
+                                        return (value / 1000000).toLocaleString('vi-VN') + ' tr';
+                                    }
+                                    return value.toLocaleString('vi-VN');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+</section>
+</body>
+</html>
